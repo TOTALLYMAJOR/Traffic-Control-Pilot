@@ -1,5 +1,7 @@
 # Traffic Control Pilot
 
+Traffic Control Pilot contributes runtime governance to the [WALE platform](https://github.com/TOTALLYMAJOR/Wale#readme). During eligible work it helps AgentFlow determine whether the approved strategy may continue. AgentFlow applies the decision and retains the evidence for review with the software result.
+
 Traffic Control Pilot is a deterministic, provider-neutral reference governor
 for continuation during **eligible AgentFlow runs**. It answers one control
 question:
