@@ -40,6 +40,9 @@ async function replayFromFile(inputPath) {
   const input = JSON.parse(await readFile(inputPath, "utf8"));
   const contract = bindContract(input.handoff);
   const policy = resolveGovernorPolicy(input.policyVersion);
+  if (!Array.isArray(input.eventBatches) || input.eventBatches.length === 0) {
+    throw new TypeError("replay requires at least one event batch");
+  }
   return replayHistory({
     contract,
     eventBatches: input.eventBatches,
