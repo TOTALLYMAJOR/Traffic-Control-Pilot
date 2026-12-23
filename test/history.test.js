@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -86,6 +87,32 @@ function events(boundContract) {
     },
   ];
 }
+
+test("NODE-008/NODE-050: replay cannot report success with no history", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "traffic-control-replay-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const input = join(directory, "history.json");
+  const bound = contract();
+  async function replay(eventBatches) {
+    await writeFile(input, JSON.stringify({
+      policyVersion: GOVERNOR_POLICY_V1.version,
+      handoff: bound.document,
+      eventBatches,
+    }));
+    return spawnSync(process.execPath, ["src/cli.js", "replay", "--input", input], {
+      cwd: new URL("../", import.meta.url),
+      encoding: "utf8",
+    });
+  }
+
+  const valid = await replay([events(bound)]);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.equal(JSON.parse(valid.stdout).length, 1);
+  const empty = await replay([]);
+  assert.equal(empty.status, 1);
+  assert.equal(empty.stdout, "");
+  assert.match(empty.stderr, /at least one event batch/);
+});
 
 test("decision records form a verifiable hash-bound JSONL chain", async () => {
   const directory = await mkdtemp(join(tmpdir(), "traffic-control-history-"));
